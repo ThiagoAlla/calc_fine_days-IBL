@@ -2,7 +2,12 @@ import React, { useState, useMemo, useId } from 'react';
 import { RotateCcw, Minus, Plus } from 'lucide-react';
 import { DatePickerCalendar } from './DatePickerCalendar';
 import { WhatsAppActions } from './WhatsAppActions';
-import { diffInDays, addDaysToDate, getTodayISO } from '../utils/dateUtils';
+import { addDaysToDate, getTodayISO } from '../utils/dateUtils';
+import {
+  calculateFidelityFine,
+  sanitizeMoney,
+  sanitizePositiveInt,
+} from '../domain/calculations';
 import {
   formatBRL,
   formatPercent,
@@ -16,19 +21,6 @@ interface FidelityCalculatorProps {
 }
 
 type InputMode = 'endDate' | 'consumedDays' | 'startDate';
-
-function parseDecimalInput(raw: string): number {
-  const normalized = raw.replace(',', '.').replace(/[^0-9.]/g, '');
-  const parsed = parseFloat(normalized);
-  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
-}
-
-function parseIntInput(raw: string, minValue: number): number {
-  const digits = raw.replace(/\D/g, '');
-  if (!digits) return minValue;
-  const parsed = parseInt(digits, 10);
-  return Number.isFinite(parsed) ? Math.max(minValue, parsed) : minValue;
-}
 
 export const FidelityCalculator: React.FC<FidelityCalculatorProps> = ({
   onSaveToHistory,
@@ -56,85 +48,41 @@ export const FidelityCalculator: React.FC<FidelityCalculatorProps> = ({
   const [baseFineText, setBaseFineText] = useState<string>('500');
   const [totalFidelityDaysText, setTotalFidelityDaysText] = useState<string>('365');
 
-  const consumedDays = useMemo(() => parseIntInput(consumedDaysText, 0), [consumedDaysText]);
-  const baseFine = useMemo(() => parseDecimalInput(baseFineText), [baseFineText]);
+  const consumedDays = useMemo(() => sanitizePositiveInt(consumedDaysText, 0), [consumedDaysText]);
+  const baseFine = useMemo(() => sanitizeMoney(baseFineText), [baseFineText]);
   const totalFidelityDays = useMemo(
-    () => parseIntInput(totalFidelityDaysText, 1),
+    () => sanitizePositiveInt(totalFidelityDaysText, 1),
     [totalFidelityDaysText]
   );
 
-  const dailyRate = useMemo(() => {
-    return totalFidelityDays > 0 ? baseFine / totalFidelityDays : 0;
-  }, [baseFine, totalFidelityDays]);
-
-  const { remainingDays, completedDays, effectiveEndDate, effectiveStartDate } = useMemo(() => {
-    let remDays = 0;
-    let compDays = 0;
-    let effectiveEnd = endDate;
-    let effectiveStart = startDate;
-
-    if (inputMode === 'endDate') {
-      const diff = diffInDays(calcDate, endDate);
-      remDays = Math.max(0, diff);
-      compDays = Math.max(0, totalFidelityDays - remDays);
-      effectiveStart = addDaysToDate(endDate, -totalFidelityDays);
-    } else if (inputMode === 'consumedDays') {
-      compDays = Math.max(0, Math.min(totalFidelityDays, consumedDays));
-      remDays = Math.max(0, totalFidelityDays - compDays);
-      effectiveStart = addDaysToDate(calcDate, -compDays);
-      effectiveEnd = addDaysToDate(calcDate, remDays);
-    } else {
-      effectiveEnd = addDaysToDate(startDate, totalFidelityDays);
-      const diff = diffInDays(calcDate, effectiveEnd);
-      remDays = Math.max(0, diff);
-      compDays = Math.max(0, totalFidelityDays - remDays);
-    }
-
-    return {
-      remainingDays: remDays,
-      completedDays: compDays,
-      effectiveEndDate: effectiveEnd,
-      effectiveStartDate: effectiveStart,
-    };
-  }, [inputMode, endDate, startDate, calcDate, consumedDays, totalFidelityDays]);
-
-  const totalFine = useMemo(() => {
-    if (remainingDays <= 0) return 0;
-    return dailyRate * remainingDays;
-  }, [dailyRate, remainingDays]);
-
-  const percentageCompleted = useMemo(() => {
-    if (totalFidelityDays <= 0) return 100;
-    return Math.min(100, Math.max(0, (completedDays / totalFidelityDays) * 100));
-  }, [completedDays, totalFidelityDays]);
+  const calc = useMemo(() => {
+    return calculateFidelityFine({
+      mode: inputMode,
+      calcDate,
+      endDate,
+      startDate,
+      consumedDays,
+      baseFine,
+      totalFidelityDays,
+    });
+  }, [inputMode, calcDate, endDate, startDate, consumedDays, baseFine, totalFidelityDays]);
 
   const calculationObject = useMemo<FidelityCalculation>(
     () => ({
-      startDate: effectiveStartDate,
-      endDate: effectiveEndDate,
+      startDate: calc.effectiveStartDate,
+      endDate: calc.effectiveEndDate,
       calcDate,
       fidelityMonths: Math.round(totalFidelityDays / 30),
       totalDays: totalFidelityDays,
-      completedDays,
-      remainingDays,
+      completedDays: calc.completedDays,
+      remainingDays: calc.remainingDays,
       baseFine,
-      dailyFine: dailyRate,
-      totalFine,
-      percentageCompleted,
-      isFidelityActive: remainingDays > 0,
+      dailyFine: calc.dailyRate,
+      totalFine: calc.totalFine,
+      percentageCompleted: calc.percentageCompleted,
+      isFidelityActive: calc.isFidelityActive,
     }),
-    [
-      effectiveStartDate,
-      effectiveEndDate,
-      calcDate,
-      totalFidelityDays,
-      completedDays,
-      remainingDays,
-      baseFine,
-      dailyRate,
-      totalFine,
-      percentageCompleted,
-    ]
+    [calc, calcDate, totalFidelityDays, baseFine]
   );
 
   const whatsappMessage = useMemo(
@@ -149,12 +97,12 @@ export const FidelityCalculator: React.FC<FidelityCalculatorProps> = ({
       type: 'fidelity',
       date: calcDate,
       details: {
-        fineAmount: totalFine,
-        daysCount: remainingDays,
-        totalAmount: totalFine,
-        summaryText: `Fidelidade ${totalFidelityDays}d: faltam ${remainingDays} dias. Multa: ${remainingDays}d × R$ ${dailyRate.toFixed(4)} = ${formatBRL(totalFine)}`,
+        fineAmount: calc.totalFine,
+        daysCount: calc.remainingDays,
+        totalAmount: calc.totalFine,
+        summaryText: `Fidelidade ${totalFidelityDays}d: faltam ${calc.remainingDays} dias. Multa: ${calc.remainingDays}d × R$ ${calc.dailyRate.toFixed(4)} = ${formatBRL(calc.totalFine)}`,
       },
-      status: totalFine > 0 ? 'em_negociacao' : 'concluido',
+      status: calc.totalFine > 0 ? 'em_negociacao' : 'concluido',
     });
     onShowToast('Cálculo salvo no banco SQLite!', 'success');
   };
@@ -200,7 +148,7 @@ export const FidelityCalculator: React.FC<FidelityCalculatorProps> = ({
                 Cálculo de Quebra de Fidelidade
               </h1>
               <p className="text-xs text-slate-600 dark:text-slate-300 font-mono tabular-nums-strict mt-0.5">
-                Taxa diária: {formatBRL(baseFine)} ÷ {totalFidelityDays}d = R$ {dailyRate.toFixed(4)}/dia
+                Taxa diária: {formatBRL(baseFine)} ÷ {totalFidelityDays}d = R$ {calc.dailyRate.toFixed(4)}/dia
               </p>
             </div>
 
@@ -505,26 +453,26 @@ export const FidelityCalculator: React.FC<FidelityCalculatorProps> = ({
             </h2>
             <span
               className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
-                remainingDays > 0
+                calc.remainingDays > 0
                   ? 'bg-amber-500/15 border-amber-500/30 text-amber-800 dark:text-amber-300'
                   : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
               }`}
             >
-              {remainingDays > 0 ? 'Em Fidelidade' : 'Fidelidade Concluída'}
+              {calc.remainingDays > 0 ? 'Em Fidelidade' : 'Fidelidade Concluída'}
             </span>
           </div>
 
           {/* Primary Value */}
           <div>
             <div className="text-4xl sm:text-[2.6rem] leading-none font-extrabold font-mono tabular-nums-strict tracking-tight text-slate-950 dark:text-white">
-              {formatBRL(totalFine)}
+              {formatBRL(calc.totalFine)}
             </div>
             <p className="mt-2.5 text-sm text-slate-700 dark:text-slate-200 font-medium">
-              {remainingDays > 0 ? (
+              {calc.remainingDays > 0 ? (
                 <>
                   Faltam{' '}
                   <strong className="text-ibl-600 dark:text-ibl-400 font-bold font-mono tabular-nums-strict">
-                    {remainingDays} dias
+                    {calc.remainingDays} dias
                   </strong>{' '}
                   para o fim da fidelidade
                 </>
@@ -546,23 +494,23 @@ export const FidelityCalculator: React.FC<FidelityCalculatorProps> = ({
                 Divisão base ({baseFine} ÷ {totalFidelityDays}):
               </span>
               <span className="font-bold text-slate-950 dark:text-white">
-                {dailyRate.toFixed(6)} R$/dia
+                {calc.dailyRate.toFixed(6)} R$/dia
               </span>
             </div>
             <div className="flex justify-between gap-2 text-slate-700 dark:text-slate-300">
               <span>
-                Dias restantes ({totalFidelityDays} − {completedDays}):
+                Dias restantes ({totalFidelityDays} − {calc.completedDays}):
               </span>
               <span className="font-bold text-amber-700 dark:text-amber-300">
-                {remainingDays} dias
+                {calc.remainingDays} dias
               </span>
             </div>
             <div className="flex justify-between gap-2 pt-2 border-t border-slate-900/10 dark:border-white/10 text-slate-950 dark:text-white font-bold">
               <span>
-                {dailyRate.toFixed(4)} × {remainingDays}d:
+                {calc.dailyRate.toFixed(4)} × {calc.remainingDays}d:
               </span>
               <span className="text-emerald-700 dark:text-emerald-400">
-                {formatBRL(totalFine)}
+                {formatBRL(calc.totalFine)}
               </span>
             </div>
           </div>
@@ -572,12 +520,12 @@ export const FidelityCalculator: React.FC<FidelityCalculatorProps> = ({
             <div className="w-full h-2.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden p-[1px]">
               <div
                 className="h-full bg-gradient-to-r from-ibl-600 to-ibl-500 rounded-full transition-all duration-300"
-                style={{ width: `${percentageCompleted}%` }}
+                style={{ width: `${calc.percentageCompleted}%` }}
               />
             </div>
             <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400 font-mono tabular-nums-strict">
-              <span>{completedDays} dias consumidos</span>
-              <span>{formatPercent(percentageCompleted)} cumprido</span>
+              <span>{calc.completedDays} dias consumidos</span>
+              <span>{formatPercent(calc.percentageCompleted)} cumprido</span>
             </div>
           </div>
 

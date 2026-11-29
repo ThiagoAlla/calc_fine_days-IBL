@@ -2,7 +2,11 @@ import React, { useState, useMemo, useId } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { DatePickerCalendar } from './DatePickerCalendar';
 import { WhatsAppActions } from './WhatsAppActions';
-import { diffInDays, addDaysToDate, getTodayISO } from '../utils/dateUtils';
+import { addDaysToDate, getTodayISO } from '../utils/dateUtils';
+import {
+  calculateNegotiationDebt,
+  sanitizeMoney,
+} from '../domain/calculations';
 import { formatBRL, generateNegotiationWhatsAppMessage } from '../utils/formatters';
 import { NegotiationItem } from '../types';
 import { IBL_PLANS } from '../data/plans';
@@ -10,12 +14,6 @@ import { IBL_PLANS } from '../data/plans';
 interface NegotiationCalculatorProps {
   onSaveToHistory: (item: Omit<NegotiationItem, 'id' | 'createdAt'>) => Promise<void> | void;
   onShowToast: (message: string, type?: 'success' | 'info' | 'warning') => void;
-}
-
-function parseMoneyInput(raw: string): number {
-  const normalized = raw.replace(',', '.').replace(/[^0-9.]/g, '');
-  const parsed = parseFloat(normalized);
-  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
 }
 
 export const NegotiationCalculator: React.FC<NegotiationCalculatorProps> = ({
@@ -43,30 +41,17 @@ export const NegotiationCalculator: React.FC<NegotiationCalculatorProps> = ({
   );
   const [nextDueDate, setNextDueDate] = useState<string>(defaultNextDueDate);
 
-  const monthlyFee = useMemo(() => parseMoneyInput(monthlyFeeText), [monthlyFeeText]);
+  const monthlyFee = useMemo(() => sanitizeMoney(monthlyFeeText), [monthlyFeeText]);
 
   const calc = useMemo(() => {
-    const proportionalDays = Math.max(0, diffInDays(dueDate, blockDate));
-    const lateDays = Math.max(0, diffInDays(dueDate, negotiationDate));
-    const proportionalValue = (monthlyFee / 30) * proportionalDays;
-    const fineValue = (monthlyFee / 100) * 2;
-    const interestValue = (monthlyFee / 100) * 0.033 * lateDays;
-    const subtotalBlocked = proportionalValue + fineValue + interestValue;
-    const nextProportionalDays = Math.max(0, diffInDays(negotiationDate, nextDueDate));
-    const nextProportionalValue = (monthlyFee / 30) * nextProportionalDays;
-    const total = subtotalBlocked + nextProportionalValue;
-
-    return {
-      proportionalDays,
-      lateDays,
-      proportionalValue,
-      fineValue,
-      interestValue,
-      nextProportionalDays,
-      nextProportionalValue,
-      total,
-    };
-  }, [dueDate, blockDate, negotiationDate, monthlyFee, nextDueDate]);
+    return calculateNegotiationDebt({
+      monthlyFee,
+      dueDate,
+      blockDate,
+      negotiationDate,
+      nextDueDate,
+    });
+  }, [monthlyFee, dueDate, blockDate, negotiationDate, nextDueDate]);
 
   const whatsappMessage = useMemo(
     () =>
