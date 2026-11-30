@@ -1,4 +1,4 @@
-export type AppTab = 'fidelity' | 'negotiation' | 'history';
+export type AppTab = 'fidelity' | 'negotiation' | 'days' | 'history';
 
 export interface FidelityCalculation {
   startDate: string; // YYYY-MM-DD

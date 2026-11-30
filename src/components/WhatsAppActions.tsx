@@ -12,7 +12,7 @@ import { copyTextToClipboard, buildWhatsAppShareUrl } from '../utils/formatters'
 
 interface WhatsAppActionsProps {
   message: string;
-  onSaveToHistory: () => Promise<void> | void;
+  onSaveToHistory?: () => Promise<void> | void;
   onShowToast: (message: string, type?: 'success' | 'info' | 'warning') => void;
   saveLabel?: string;
 }
@@ -50,7 +50,7 @@ export const WhatsAppActions: React.FC<WhatsAppActionsProps> = ({
   };
 
   const handleSave = async () => {
-    if (saving) return;
+    if (!onSaveToHistory || saving) return;
     setSaving(true);
     try {
       await onSaveToHistory();
@@ -86,8 +86,8 @@ export const WhatsAppActions: React.FC<WhatsAppActionsProps> = ({
         )}
       </button>
 
-      {/* Secondary Row: Real Send via WhatsApp + Save to SQLite History */}
-      <div className="grid grid-cols-2 gap-2">
+      {/* Secondary Row: Real Send via WhatsApp + Optional Save to SQLite History */}
+      <div className={onSaveToHistory ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1'}>
         <button
           type="button"
           onClick={handleOpenWhatsApp}
@@ -97,24 +97,26 @@ export const WhatsAppActions: React.FC<WhatsAppActionsProps> = ({
           <span className="truncate">Enviar WhatsApp</span>
         </button>
 
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="liquid-btn min-h-[44px] px-3 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
-        >
-          {saved ? (
-            <>
-              <Check className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span>Salvo!</span>
-            </>
-          ) : (
-            <>
-              <BookmarkPlus className="w-4 h-4 shrink-0 text-ibl-600 dark:text-ibl-400" />
-              <span className="truncate">{saveLabel}</span>
-            </>
-          )}
-        </button>
+        {onSaveToHistory && (
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="liquid-btn min-h-[44px] px-3 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
+          >
+            {saved ? (
+              <>
+                <Check className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>Salvo!</span>
+              </>
+            ) : (
+              <>
+                <BookmarkPlus className="w-4 h-4 shrink-0 text-ibl-600 dark:text-ibl-400" />
+                <span className="truncate">{saveLabel}</span>
+              </>
+            )}
+          </button>
+        )}
       </div>
 
       {/* Expandable Preview & Direct Phone Target */}

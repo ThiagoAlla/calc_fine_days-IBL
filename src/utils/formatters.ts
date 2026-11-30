@@ -1,5 +1,6 @@
-import { formatDateBR } from './dateUtils';
+import { formatDateBR, formatDateFullBR } from './dateUtils';
 import { FidelityCalculation, NegotiationItem } from '../types';
+import { DaysDifferenceResult, DateOffsetResult } from '../domain/calculations';
 
 export function formatBRL(value: number | undefined | null): string {
   if (value === undefined || value === null || isNaN(value)) {
@@ -134,6 +135,69 @@ ${item.nextPeriodValue ? `🗓️ *Próximo Ciclo (${item.nextProportionalDays ?
 Estamos à disposição para gerar o PIX ou boleto atualizado assim que confirmar.
 
 Equipe de Retenção IBL Fibra.`;
+}
+
+export function formatCalendarBreakdownPT(breakdown: {
+  years: number;
+  months: number;
+  days: number;
+}): string {
+  const parts: string[] = [];
+  if (breakdown.years > 0) {
+    parts.push(`${breakdown.years} ${breakdown.years === 1 ? 'ano' : 'anos'}`);
+  }
+  if (breakdown.months > 0) {
+    parts.push(`${breakdown.months} ${breakdown.months === 1 ? 'mês' : 'meses'}`);
+  }
+  if (breakdown.days > 0 || parts.length === 0) {
+    parts.push(`${breakdown.days} ${breakdown.days === 1 ? 'dia' : 'dias'}`);
+  }
+  if (parts.length === 1) return parts[0];
+  if (parts.length === 2) return `${parts[0]} e ${parts[1]}`;
+  return `${parts[0]}, ${parts[1]} e ${parts[2]}`;
+}
+
+export function generateDaysDiffWhatsAppMessage(
+  result: DaysDifferenceResult,
+  includeStartDay: boolean
+): string {
+  const breakdown = formatCalendarBreakdownPT(result.calendarBreakdown);
+  const directionNote =
+    result.direction === 'backward' ? ' (data final anterior à inicial)' : '';
+
+  return `*IBL FIBRA — CALCULADORA DE DIAS*
+
+📅 *Data Inicial:* ${formatDateBR(result.startDate)}
+📅 *Data Final:* ${formatDateBR(result.endDate)}
+⏱️ *Total:* *${result.totalDays} ${result.totalDays === 1 ? 'dia' : 'dias'}*${directionNote}
+
+📊 *DETALHAMENTO:*
+• Equivalente: ${breakdown}
+• Semanas: ${result.weeks} sem. e ${result.remainingDaysAfterWeeks}d
+• Dias úteis (Seg–Sex): ${result.businessDays} dias
+• Fins de semana: ${result.weekendDays} dias
+• Meses comerciais (30d): ${result.commercialMonths.toFixed(2).replace('.', ',')} meses${includeStartDay ? '\n• Contagem inclusiva (+1 dia inicial)' : ''}
+
+Atendimento IBL Fibra.`;
+}
+
+export function generateDateOffsetWhatsAppMessage(result: DateOffsetResult): string {
+  const opLabel = result.operation === 'add' ? 'Somar (+)' : 'Subtrair (−)';
+  const typeLabel = result.dayType === 'business' ? 'dias úteis' : 'dias corridos';
+
+  return `*IBL FIBRA — CALCULADORA DE DIAS*
+
+📅 *Data Base:* ${formatDateBR(result.baseDate)}
+🧮 *Operação:* ${opLabel} ${result.amount} ${typeLabel}
+
+📌 *DATA RESULTANTE:* *${formatDateBR(result.resultDate)}*
+🗓️ ${formatDateFullBR(result.resultDate)} (${result.isResultWeekend ? 'Fim de semana' : 'Dia útil'})
+
+📊 *INTERVALO:*
+• Total em dias corridos: ${result.calendarDays} dias
+• Dias úteis: ${result.businessDays} dias | Fins de semana: ${result.weekendDays} dias
+
+Atendimento IBL Fibra.`;
 }
 
 export function exportToCSV(items: NegotiationItem[]): void {

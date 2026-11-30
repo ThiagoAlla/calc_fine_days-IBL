@@ -3,6 +3,7 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { FidelityCalculator } from './components/FidelityCalculator';
 import { NegotiationCalculator } from './components/NegotiationCalculator';
+import { DaysCalculator } from './components/DaysCalculator';
 import { NegotiationsTable } from './components/NegotiationsTable';
 import { AppTab, NegotiationItem, NegotiationStatus, SqliteMeta } from './types';
 import {
@@ -223,7 +224,7 @@ export function App() {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col overflow-x-clip">
+    <div className="relative min-h-dvh-safe flex flex-col">
       {/* IBL Fiber Atmospheric Backdrop (Dark & Light Wallpapers) */}
       <div className="ibl-backdrop-layer" aria-hidden="true">
         <img
@@ -241,7 +242,7 @@ export function App() {
         <div className="ibl-backdrop-scrim" />
       </div>
 
-      <div className="relative z-10 flex flex-col min-h-screen">
+      <div className="relative z-10 flex flex-col min-h-dvh-safe">
         <Header
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -250,7 +251,7 @@ export function App() {
           historyCount={historyItems.length}
         />
 
-        <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-6 sm:pt-9 pb-6">
+        <main className="flex-1 w-full px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-8 pb-4">
           {activeTab === 'fidelity' && (
             <FidelityCalculator
               onSaveToHistory={handleSaveToHistory}
@@ -264,6 +265,8 @@ export function App() {
               onShowToast={showToast}
             />
           )}
+
+          {activeTab === 'days' && <DaysCalculator onShowToast={showToast} />}
 
           {activeTab === 'history' && (
             <NegotiationsTable
@@ -289,7 +292,7 @@ export function App() {
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-24 md:bottom-6 right-4 sm:right-6 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"
+        className="toast-safe-stack fixed inset-x-3 sm:inset-x-auto sm:right-6 z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"
       >
         {toasts.map((toast) => (
           <div
