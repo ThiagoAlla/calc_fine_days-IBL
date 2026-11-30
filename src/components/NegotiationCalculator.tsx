@@ -104,15 +104,15 @@ export const NegotiationCalculator: React.FC<NegotiationCalculatorProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         {/* Left Inputs Card (7 cols) */}
         <form
           aria-labelledby={headingId}
           onSubmit={(e) => e.preventDefault()}
-          className="lg:col-span-7 liquid-glass p-5 sm:p-7 space-y-5"
+          className="lg:col-span-7 liquid-glass p-4 sm:p-7 space-y-5 min-w-0"
         >
-          <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-900/10 dark:border-white/10">
-            <div>
+          <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-900/10 dark:border-white/10">
+            <div className="min-w-0 flex-1">
               <h1
                 id={headingId}
                 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white"
@@ -127,7 +127,7 @@ export const NegotiationCalculator: React.FC<NegotiationCalculatorProps> = ({
             <button
               type="button"
               onClick={handleReset}
-              className="liquid-btn px-3 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+              className="liquid-btn min-h-[36px] px-3 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Restaurar</span>
@@ -258,9 +258,9 @@ export const NegotiationCalculator: React.FC<NegotiationCalculatorProps> = ({
         {/* Right Results Card (5 cols) */}
         <section
           aria-label="Resultado da renegociação"
-          className="lg:col-span-5 liquid-glass p-5 sm:p-7 space-y-5"
+          className="lg:col-span-5 liquid-glass p-4 sm:p-7 space-y-5 min-w-0"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs uppercase tracking-wider font-semibold text-slate-600 dark:text-slate-300">
               Total da Renegociação
             </h2>
@@ -270,7 +270,7 @@ export const NegotiationCalculator: React.FC<NegotiationCalculatorProps> = ({
           </div>
 
           <div>
-            <div className="text-4xl sm:text-[2.6rem] leading-none font-extrabold font-mono tabular-nums-strict tracking-tight text-slate-950 dark:text-white">
+            <div className="text-[clamp(1.9rem,1.25rem+3vw,2.6rem)] leading-none font-extrabold font-mono tabular-nums-strict tracking-tight text-slate-950 dark:text-white">
               {formatBRL(calc.total)}
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300 mt-2">
@@ -283,27 +283,27 @@ export const NegotiationCalculator: React.FC<NegotiationCalculatorProps> = ({
             <div className="text-slate-500 dark:text-slate-400 text-[11px] font-semibold uppercase tracking-wider mb-1">
               Detalhamento dos Valores
             </div>
-            <div className="flex justify-between gap-2 text-slate-700 dark:text-slate-300">
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-slate-700 dark:text-slate-300">
               <span>Proporcional até bloqueio ({calc.proportionalDays}d)</span>
-              <span className="font-mono font-semibold tabular-nums-strict text-slate-950 dark:text-white">
+              <span className="font-mono font-semibold tabular-nums-strict text-slate-950 dark:text-white shrink-0">
                 {formatBRL(calc.proportionalValue)}
               </span>
             </div>
-            <div className="flex justify-between gap-2 text-slate-700 dark:text-slate-300">
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-slate-700 dark:text-slate-300">
               <span>Multa moratória (2%)</span>
-              <span className="font-mono font-semibold tabular-nums-strict text-slate-950 dark:text-white">
+              <span className="font-mono font-semibold tabular-nums-strict text-slate-950 dark:text-white shrink-0">
                 {formatBRL(calc.fineValue)}
               </span>
             </div>
-            <div className="flex justify-between gap-2 text-slate-700 dark:text-slate-300">
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-slate-700 dark:text-slate-300">
               <span>Juros de mora (0,033%/d)</span>
-              <span className="font-mono font-semibold tabular-nums-strict text-slate-950 dark:text-white">
+              <span className="font-mono font-semibold tabular-nums-strict text-slate-950 dark:text-white shrink-0">
                 {formatBRL(calc.interestValue)}
               </span>
             </div>
-            <div className="flex justify-between gap-2 pt-2 border-t border-slate-900/10 dark:border-white/10 text-slate-700 dark:text-slate-300">
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 pt-2 border-t border-slate-900/10 dark:border-white/10 text-slate-700 dark:text-slate-300">
               <span>Próximo ciclo ({calc.nextProportionalDays}d)</span>
-              <span className="font-mono font-bold tabular-nums-strict text-emerald-700 dark:text-emerald-400">
+              <span className="font-mono font-bold tabular-nums-strict text-emerald-700 dark:text-emerald-400 shrink-0">
                 {formatBRL(calc.nextProportionalValue)}
               </span>
             </div>

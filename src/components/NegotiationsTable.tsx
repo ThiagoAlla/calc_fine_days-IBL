@@ -225,7 +225,7 @@ export const NegotiationsTable: React.FC<NegotiationsTableProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-2 sm:flex items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 min-w-0">
               <label htmlFor={typeSelectId} className="sr-only">
                 Filtrar por tipo
               </label>
@@ -233,7 +233,7 @@ export const NegotiationsTable: React.FC<NegotiationsTableProps> = ({
                 id={typeSelectId}
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="liquid-field px-3 min-h-[42px] text-xs font-medium cursor-pointer"
+                className="liquid-field w-full sm:w-auto min-w-0 px-3 min-h-[42px] text-xs font-medium cursor-pointer"
               >
                 <option value="all">Todos os Tipos</option>
                 <option value="fidelity">Multa Fidelidade</option>
@@ -247,7 +247,7 @@ export const NegotiationsTable: React.FC<NegotiationsTableProps> = ({
                 id={statusSelectId}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="liquid-field px-3 min-h-[42px] text-xs font-medium cursor-pointer"
+                className="liquid-field w-full sm:w-auto min-w-0 px-3 min-h-[42px] text-xs font-medium cursor-pointer"
               >
                 <option value="all">Todos Status</option>
                 <option value="em_negociacao">Em Negociação</option>

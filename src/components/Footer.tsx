@@ -3,8 +3,8 @@ import { Github, Shield, ExternalLink } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="w-full mt-12 pb-28 md:pb-8 pt-6 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto liquid-glass px-5 py-5 sm:px-6">
+    <footer className="footer-safe-bottom w-full mt-8 sm:mt-12 pt-4 sm:pt-6 px-3.5 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto liquid-glass px-4 py-4 sm:px-6 sm:py-5">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 text-center sm:text-left">
             <span className="w-2.5 h-2.5 rounded-full bg-ibl-600 shrink-0" />
@@ -13,7 +13,7 @@ export const Footer: React.FC = () => {
                 IBL Fibra Óptica
               </p>
               <p className="text-xs text-slate-600 dark:text-slate-300">
-                Calculadora de Fidelidade, Renegociação & Histórico SQLite
+                Fidelidade, Renegociação, Calculadora de Dias & Histórico SQLite
               </p>
             </div>
           </div>
